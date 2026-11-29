@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from custom_components.logger_app import numbers, sentences
-from custom_components.logger_app.voice import command_text
+from custom_components.logger_app.voice import choose, command_text
 
 from .conftest import CONTRACT
 
@@ -474,3 +474,10 @@ def test_an_empty_vocabulary_parses() -> None:
     result = best("quanto tenho livre hoje", "pt", {})
     assert result is not None
     assert result.intent.name == "LoggerFreeToday"
+
+
+@pytest.mark.parametrize("intent", ["note", "diary"])
+def test_a_note_is_taken_from_a_new_and_an_old_server(intent: str) -> None:
+    assert intent in sentences.FAMILY_INTENTS["note"]
+    reading = {"intent": intent, "title": "slept badly", "eager": True}
+    assert choose(reading, "note") == (reading, "")

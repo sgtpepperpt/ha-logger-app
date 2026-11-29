@@ -25,7 +25,7 @@ FAMILY_INTENTS: dict[str, frozenset[str]] = {
     ),
     "buy": frozenset({"shopping"}),
     "remind": frozenset({"task"}),
-    "note": frozenset({"diary"}),
+    "note": frozenset({"note", "diary"}),
     "feel": frozenset({"symptom"}),
     "measure": frozenset({"body", "temperature", "pressure"}),
     "spend": frozenset({"money"}),

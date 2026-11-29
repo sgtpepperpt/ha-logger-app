@@ -112,6 +112,14 @@ def test_done_portuguese_per_intent(
     assert speech.done("pt", said, answer) == words
 
 
+@pytest.mark.parametrize("intent", ["note", "diary"])
+def test_done_a_note_sounds_the_same_from_a_new_and_an_old_server(intent: str) -> None:
+    said = reading(intent, "Note", "dormi mal")
+    ran = {"words": "Noted"}
+    assert speech.done("pt", said, ran) == "Nota guardada."
+    assert speech.done("en", said, ran) == "Noted"
+
+
 def test_nothing_written_words() -> None:
     needs = CONTRACT["command_parse"]["needs"]
     assert (

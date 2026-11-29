@@ -156,7 +156,7 @@ def _pt_done(reading: dict[str, Any], answer: dict[str, Any]) -> str | None:
     if intent == "task":
         wait = ", quando sincronizar" if queued else ""
         return f"Tarefa adicionada{wait}: {title}."
-    if intent == "diary":
+    if intent in ("note", "diary"):
         return "Nota guardada."
     if intent == "body" and (m := _NUMBER.search(title)):
         return f"Peso registado: {number(PT, m.group(0).replace(',', '.'))} quilos."

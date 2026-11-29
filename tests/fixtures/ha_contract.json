@@ -1449,7 +1449,7 @@
         "said": "nota dormi mal",
         "family": "note",
         "text": "nota: dormi mal",
-        "intent": "diary"
+        "intent": "note"
       },
       {
         "lang": "pt",
@@ -1533,7 +1533,7 @@
         "said": "note slept badly",
         "family": "note",
         "text": "note: slept badly",
-        "intent": "diary"
+        "intent": "note"
       },
       {
         "lang": "en",
