@@ -7,10 +7,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_mock_service,
-)
+from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
 from custom_components.logger_app import catalog
 from custom_components.logger_app.const import DOMAIN

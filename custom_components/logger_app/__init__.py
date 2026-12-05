@@ -34,8 +34,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-# Setup and unload return a bool: required before HA 2026.11.
-async def async_setup_entry(hass: HomeAssistant, entry: LoggerConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: LoggerConfigEntry) -> None:
     tz = entry.options.get(CONF_TZ) or hass.config.time_zone
     client = LoggerClient(async_get_clientsession(hass), entry.data[CONF_URL], tz)
     try:
@@ -73,11 +72,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoggerConfigEntry) -> bo
         coordinator.rules.async_start()
     if coordinator.voice is not None:
         coordinator.voice.async_start()
-    return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: LoggerConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+async def async_unload_entry(hass: HomeAssistant, entry: LoggerConfigEntry) -> None:
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: LoggerConfigEntry) -> None:

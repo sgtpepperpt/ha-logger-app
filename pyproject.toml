@@ -1,8 +1,8 @@
 # Tooling only (this repo is a Home Assistant custom integration, not a package):
-# ruff (lint + format, HA core's style) and pytest (pytest-homeassistant-custom-component).
+# ruff (lint + format, HA core's style) and pytest (pytest-homeassistant).
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py314"
 line-length = 88
 extend-exclude = [".venv*"]
 
@@ -40,3 +40,6 @@ split-on-trailing-comma = false
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# HA installs its httpx alias before respx is imported.
+addopts = "-p no:respx"
+pythonpath = ["."]

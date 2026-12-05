@@ -9,8 +9,8 @@ import re
 from typing import Any
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.logger_app.const import DOMAIN
 from homeassistant.const import CONF_URL
@@ -21,11 +21,6 @@ CONTRACT: dict[str, Any] = json.loads(
 )
 URL = "http://logger.test:4173"
 API = f"{URL}/api"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load custom_components/ in every test."""
 
 
 @pytest.fixture

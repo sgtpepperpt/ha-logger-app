@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - run: pip install "$(grep '^ruff==' requirements_test.txt)"
       - run: ruff check .
       - run: ruff format --check .
@@ -31,13 +31,13 @@ jobs:
       matrix:
         include:
           # The minimum HA (hacs.json); requirements_test.txt pins it.
-          - ha: 2026.2.3
-            python: "3.13"
+          - ha: 2026.11.3
+            python: "3.14"
             install: -r requirements_test.txt
           # Whatever HA is newest: the integration must keep working after an upgrade.
           - ha: latest
             python: "3.14"
-            install: pytest-homeassistant-custom-component
+            install: pytest-homeassistant
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

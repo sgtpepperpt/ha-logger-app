@@ -16,7 +16,6 @@ class LoggerEntity(CoordinatorEntity[LoggerCoordinator]):
         super().__init__(coordinator)
         instance_id = coordinator.about.instance_id
         self._attr_unique_id = f"{instance_id}_{key}"
-        # Keyword arguments only: DeviceInfo is a TypedDict up to HA 2026.10.
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, instance_id)},
             name=NAME,

@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.logger_app.const import CONF_ALERTS, CONF_TZ, CONF_VOICE, DOMAIN
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
@@ -138,6 +138,7 @@ async def test_reconfigure(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
+    assert result["translation_domain"] == "homeassistant"
     assert config_entry.data[CONF_URL] == new
     await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.LOADED

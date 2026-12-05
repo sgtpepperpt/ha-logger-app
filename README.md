@@ -4,9 +4,11 @@ A Home Assistant integration for a self-hosted Logger server.
 
 ## Install
 
-1. HACS → ⋮ → **Custom repositories**.
-2. Add `https://github.com/sgtpepperpt/ha-logger-app`, type **Integration**.
-3. Open *Logger* in HACS → **Download**, then restart Home Assistant.
+Home Assistant 2026.11 or newer.
+
+1. Settings → Marketplace → **Add from link**.
+2. Enter `https://github.com/sgtpepperpt/ha-logger-app` → **Add**.
+3. Open *Logger* → **Install**.
 
 ## Setup
 

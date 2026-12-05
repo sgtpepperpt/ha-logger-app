@@ -26,8 +26,7 @@
     },
     "abort": {
       "already_configured": "Este Logger (o seu instance id) já está configurado. Para um novo endereço: Reconfigurar.",
-      "reconfigure_successful": "A reconfiguração foi bem-sucedida",
-      "unsupported_api": "Este Logger fala a API {api}; esta integração conhece até à {max}. Atualize a integração no HACS.",
+      "unsupported_api": "Este Logger fala a API {api}; esta integração conhece até à {max}. Atualize a integração.",
       "wrong_logger": "Este endereço responde como outro Logger (outro instance id)."
     }
   },
@@ -106,7 +105,7 @@
       "message": "Este endereço responde como outro Logger ({found}). Reconfigure a entrada com o endereço deste Logger."
     },
     "unsupported_api": {
-      "message": "Este Logger fala a API {api}; esta integração conhece até à {max}. Atualize a integração no HACS."
+      "message": "Este Logger fala a API {api}; esta integração conhece até à {max}. Atualize a integração."
     },
     "not_loaded": {
       "message": "Nenhuma entrada do Logger carregada com o id {entry_id}."
