@@ -87,9 +87,9 @@ async def test_an_answer_through_assist(
     hass: HomeAssistant, assist: AiohttpClientMocker
 ) -> None:
     response = await converse(hass, "how much is free today", "en")
-    assert response.speech["plain"]["speech"] == "75 calories free today."
+    assert response.speech["plain"]["speech"] == "447 calories left today."
     response = await converse(hass, "quanto tenho livre hoje", "pt")
-    assert response.speech["plain"]["speech"] == "Tens 75 calorias livres hoje."
+    assert response.speech["plain"]["speech"] == "Restam-te 447 calorias hoje."
 
 
 async def test_the_house_s_sentences_stay_home_assistant_s(

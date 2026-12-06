@@ -309,7 +309,7 @@ class _AnswerIntent(intent.IntentHandler):
 
 class LoggerFreeTodayIntent(_AnswerIntent):
     intent_type = sentences.INTENT_FREE
-    description = "How many kcal are still free today in Logger, the health logger"
+    description = "How many kcal are left today in Logger, the health logger"
 
     def answer(self, lang, status, zone, intent_obj):
         return speech.free(lang, status)

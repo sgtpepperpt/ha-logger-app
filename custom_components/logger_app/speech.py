@@ -36,9 +36,9 @@ WORDS: dict[str, dict[str, str]] = {
     },
     "warning": {PT: "{warning} Não registei nada.", EN: "{warning} Nothing written."},
     "refused": {PT: "O Logger recusou: {words}", EN: "{words}"},
-    "free": {
-        PT: "Tens {n} calorias livres hoje.",
-        EN: "{n} calories free today.",
+    "left": {
+        PT: "Restam-te {n} calorias hoje.",
+        EN: "{n} calories left today.",
     },
     "over": {PT: "Passaste {n} calorias hoje.", EN: "{n} calories over today."},
     "on_goal": {
@@ -235,11 +235,12 @@ def _int(value: Any) -> int | None:
 
 
 def free(lang: str, status: dict[str, Any]) -> str:
-    n = _int(_dig(status, "food", "free"))
+    left = _dig(status, "food", "left")
+    n = _int(left if left is not None else _dig(status, "food", "free"))
     if n is None:
         return say(lang, "no_goal")
     if n > 0:
-        return say(lang, "free", n=n)
+        return say(lang, "left", n=n)
     if n < 0:
         return say(lang, "over", n=-n)
     return say(lang, "on_goal")

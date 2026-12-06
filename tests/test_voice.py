@@ -484,8 +484,8 @@ async def test_without_a_logger_offering_voice(
 @pytest.mark.parametrize(
     ("intent_type", "slots", "lang", "words"),
     [
-        (sentences.INTENT_FREE, {}, "pt", "Tens 75 calorias livres hoje."),
-        (sentences.INTENT_FREE, {}, "en", "75 calories free today."),
+        (sentences.INTENT_FREE, {}, "pt", "Restam-te 447 calorias hoje."),
+        (sentences.INTENT_FREE, {}, "en", "447 calories left today."),
         (
             sentences.INTENT_DUE,
             {},

@@ -24,7 +24,8 @@
       "balance": 372,
       "eaten": 1161,
       "planned": 864,
-      "free": 75
+      "free": 75,
+      "left": 447
     },
     "glucose": {
       "mgdl": 94,

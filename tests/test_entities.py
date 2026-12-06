@@ -20,6 +20,7 @@ from .conftest import mock_reads, setup_entry
 @pytest.mark.parametrize(
     ("entity_id", "state"),
     [
+        ("sensor.logger_left_kcal", "447"),
         ("sensor.logger_free_kcal", "75"),
         ("sensor.logger_eaten_kcal", "1161"),
         ("sensor.logger_planned_kcal", "864"),
@@ -117,7 +118,7 @@ async def test_null_is_unknown_never_zero(
     config_entry: MockConfigEntry,
 ) -> None:
     status = contract["status"]
-    status["food"] |= {"free": None, "banked": None}
+    status["food"] |= {"left": None, "free": None, "banked": None}
     status |= {"glucose": None, "medication": None, "care": None}
     status |= {"steps": None, "tasks": None}
     del status["refill"]
@@ -125,6 +126,7 @@ async def test_null_is_unknown_never_zero(
     await setup_entry(hass, config_entry)
 
     for entity_id in (
+        "sensor.logger_left_kcal",
         "sensor.logger_free_kcal",
         "sensor.logger_banked_kcal",
         "sensor.logger_glucose",

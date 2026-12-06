@@ -53,6 +53,7 @@
   },
   "entity": {
     "sensor": {
+      "left_kcal": { "name": "Left kcal" },
       "free_kcal": { "name": "Free kcal" },
       "eaten_kcal": { "name": "Eaten kcal" },
       "planned_kcal": { "name": "Planned kcal" },

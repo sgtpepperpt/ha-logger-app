@@ -143,19 +143,27 @@ def test_nothing_written_words() -> None:
 
 
 @pytest.mark.parametrize(
-    ("free", "pt", "en"),
+    ("left", "pt", "en"),
     [
-        (75, "Tens 75 calorias livres hoje.", "75 calories free today."),
+        (447, "Restam-te 447 calorias hoje.", "447 calories left today."),
         (-120, "Passaste 120 calorias hoje.", "120 calories over today."),
         (0, "Estás no objetivo de hoje.", "Right on today's goal."),
         (None, "Hoje não há objetivo de calorias.", "No calorie goal today."),
     ],
 )
-def test_free(free: int | None, pt: str, en: str) -> None:
+def test_left(left: int | None, pt: str, en: str) -> None:
     status = deepcopy(CONTRACT["status"])
-    status["food"]["free"] = free
+    status["food"] |= {"left": left, "free": left}
     assert (speech.free("pt", status), speech.free("en", status)) == (pt, en)
     assert speech.free("en", {}) == "No calorie goal today."
+
+
+def test_left_falls_back_to_free() -> None:
+    status = deepcopy(CONTRACT["status"])
+    del status["food"]["left"]
+    assert speech.free("en", status) == "75 calories left today."
+    status["food"]["left"] = None
+    assert speech.free("pt", status) == "Restam-te 75 calorias hoje."
 
 
 def test_due_from_status() -> None:

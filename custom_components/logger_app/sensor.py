@@ -160,6 +160,7 @@ def _steps_attrs(data: LoggerData) -> dict[str, Any]:
 
 
 SENSORS: tuple[LoggerSensorDescription, ...] = (
+    _food("left"),
     _food("free"),
     _food("eaten"),
     _food("planned"),

@@ -1,6 +1,7 @@
 {
   "entity": {
     "sensor": {
+      "left_kcal": { "default": "mdi:food-apple" },
       "free_kcal": { "default": "mdi:food-apple-outline" },
       "eaten_kcal": { "default": "mdi:silverware-fork-knife" },
       "planned_kcal": { "default": "mdi:calendar-clock" },
