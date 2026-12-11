@@ -203,7 +203,7 @@ async def test_the_contracts_rows(
 ) -> None:
     built = await build(hass, ha)
     request = contract["ha_catalog"]["request"]
-    assert built["ha"] == {"version": HA_VERSION, "webhook": WEBHOOK}
+    assert built["ha"] == {"version": HA_VERSION, "webhook": WEBHOOK, "learn": True}
     for key in (
         "scenes",
         "scripts",

@@ -164,6 +164,8 @@ async def test_ha_routes_send_the_contracts_bodies(
         f"{API}/ha/rules/7/state", json=contract["ha_rule_state"]["200"]
     )
     aioclient_mock.get(f"{API}/ha/scenes", json=contract["ha_scenes"]["200"])
+    learn_id = contract["ha_actions"]["200"]["learn"]["id"]
+    aioclient_mock.post(f"{API}/ha/learn/{learn_id}", json=contract["ha_learn"]["200"])
 
     catalog = contract["ha_catalog"]["request"]
     assert await client.ha_catalog(catalog) == contract["ha_catalog"]["200"]
@@ -178,6 +180,11 @@ async def test_ha_routes_send_the_contracts_bodies(
     )
     await client.ha_rule_state(7, contract["ha_rule_state"]["request"]["error"])
     assert await client.ha_scenes() == contract["ha_scenes"]["200"]
+    heard = contract["ha_learn"]["request_device"]
+    assert (
+        await client.ha_learn_heard(learn_id, heard["heard"])
+        == contract["ha_learn"]["200"]
+    )
 
     assert [json.loads(c[2]) for c in calls(aioclient_mock, "put", "/ha/catalog")] == [
         catalog
@@ -192,6 +199,8 @@ async def test_ha_routes_send_the_contracts_bodies(
     assert json.loads(fired) == fire
     [(_, _, state, _)] = calls(aioclient_mock, "post", "/ha/rules/7/state")
     assert json.loads(state) == contract["ha_rule_state"]["request"]
+    [(_, _, learnt, _)] = calls(aioclient_mock, "post", f"/ha/learn/{learn_id}")
+    assert json.loads(learnt) == heard
     for _, _, body, headers in aioclient_mock.mock_calls:
         assert headers["X-Logger-Client"] == "ha"
         assert "Origin" not in headers

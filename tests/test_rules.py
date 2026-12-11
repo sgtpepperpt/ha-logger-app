@@ -119,7 +119,7 @@ async def loaded(
 
 
 def queue(contract: dict[str, Any], *actions: dict[str, Any]) -> dict[str, Any]:
-    return {**contract["ha_actions"]["200"], "actions": list(actions)}
+    return {**contract["ha_actions"]["200"], "actions": list(actions), "learn": None}
 
 
 async def test_setup_runs_one_cycle(
@@ -644,7 +644,7 @@ async def test_state_and_zone_rules_fire(
     ruled: MockConfigEntry,
 ) -> None:
     rules = ruled.runtime_data.rules
-    assert rules.rules_registered == 2
+    assert rules.rules_registered == 4
     assert bodies(aioclient_mock, "post", "/ha/rules/7/state") == [{"error": None}]
 
     hass.states.async_set("binary_sensor.front_door", "on", {"friendly_name": "Door"})
@@ -869,7 +869,9 @@ async def test_editing_one_rule_leaves_the_others_registered(
     hass.states.async_set(
         "person.alex", "not_home", {"latitude": 51.7, "longitude": -0.3}
     )
-    [_, zone_rule, door_rule] = contract["ha_rules"]["200"]["rules"]
+    [zone_rule, door_rule] = [
+        r for r in contract["ha_rules"]["200"]["rules"] if r["id"] in (4, 7)
+    ]
     door = {
         **door_rule,
         "enabled": True,

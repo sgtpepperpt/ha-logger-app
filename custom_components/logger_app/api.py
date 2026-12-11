@@ -184,6 +184,15 @@ class LoggerClient:
             )
         )
 
+    async def ha_learn_heard(
+        self, learn_id: str, heard: dict[str, Any]
+    ) -> dict[str, Any]:
+        return _object(
+            await self._call(
+                "POST", f"/ha/learn/{learn_id}", body={"heard": heard}, tz=False
+            )
+        )
+
     async def ha_scenes(self) -> dict[str, Any]:
         return _object(await self._call("GET", "/ha/scenes"))
 

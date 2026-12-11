@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
@@ -39,6 +39,7 @@ from .const import (
     RETRY_REFUSED_EVERY,
 )
 from .coordinator import LoggerConfigEntry
+from .learn import Learner
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -96,6 +97,7 @@ class LoggerRules:
         self.catalog_counts: dict[str, int] | None = None
         self.webhook_accepted: bool | None = None
         self.webhook_error: str | None = None
+        self.learner = Learner(hass, entry, client)
 
     @callback
     def async_start(self) -> None:
@@ -123,6 +125,7 @@ class LoggerRules:
             self._catalog_timer()
             self._catalog_timer = None
         self._remove_triggers()
+        self.learner.async_stop()
 
     @callback
     def async_request_cycle(self, *, catalog: bool = False) -> None:
@@ -166,6 +169,7 @@ class LoggerRules:
 
         if not await self._guard("actions", read_queue()):
             return
+        self.learner.async_follow(queue.get("learn"))
         if batch := queue.get("actions") or []:
             self._again = True
         for action in batch:
@@ -266,11 +270,19 @@ class LoggerRules:
     async def _register(self, rule: dict[str, Any]) -> None:
         rule_id: int = rule["id"]
         error: str | None = None
+        when = rule.get("when")
+        press = triggers.press_of(when)
+        action = self._on_fire(rule_id)
         try:
-            config = triggers.trigger_config(rule.get("when"))
-            remove = await _shielded(
+            config = triggers.trigger_config(when)
+            remove = await triggers.shielded(
                 self.hass,
-                triggers.async_attach(self.hass, rule, config, self._on_fire(rule_id)),
+                triggers.async_attach(
+                    self.hass,
+                    rule,
+                    config,
+                    action if press is None else triggers.only_press(action, press),
+                ),
                 orphan=lambda remove: remove(),
             )
         except triggers.TriggerRefused as err:
@@ -278,7 +290,7 @@ class LoggerRules:
             self._refused[rule_id] = rule
         else:
             self._registered[rule_id] = Registration(
-                triggers.config_key(config), remove
+                triggers.config_key(config, press), remove
             )
             self._refused.pop(rule_id, None)
         await self._report(rule, error)
@@ -428,7 +440,9 @@ class LoggerRules:
             else None
         )
         try:
-            body = await _shielded(self.hass, catalog.async_build(self.hass, url))
+            body = await triggers.shielded(
+                self.hass, catalog.async_build(self.hass, url)
+            )
         except Exception:
             if "catalog-build" not in self._warned:
                 _LOGGER.exception("Logger rules: the catalog couldn't be built")
@@ -496,32 +510,17 @@ class LoggerRules:
             "scenes": None if self.scenes is None else len(self.scenes),
             "catalog_at": _iso(self.catalog_at),
             "catalog_counts": self.catalog_counts,
+            "learning": self.learner.learn_id is not None,
+            "presses_heard": self.learner.heard,
         }
 
 
-async def _shielded[T](
-    hass: HomeAssistant,
-    work: Coroutine[Any, Any, T],
-    orphan: Callable[[T], None] | None = None,
-) -> T:
-    """Run `work` to the end even if the caller is cancelled: a lookup cancelled
-    midway in HA's loader would leave later lookups hanging."""
-    task = hass.async_create_task(work, eager_start=True)
-    try:
-        return await asyncio.shield(task)
-    except asyncio.CancelledError:
-
-        def done(task: asyncio.Task[T]) -> None:
-            if not task.cancelled() and task.exception() is None and orphan:
-                orphan(task.result())
-
-        task.add_done_callback(done)
-        raise
-
-
 def _key(rule: dict[str, Any]) -> str | None:
+    when = rule.get("when")
     try:
-        return triggers.config_key(triggers.trigger_config(rule.get("when")))
+        return triggers.config_key(
+            triggers.trigger_config(when), triggers.press_of(when)
+        )
     except triggers.TriggerRefused:
         return None
 

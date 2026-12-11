@@ -639,7 +639,8 @@
     "request": {
       "ha": {
         "version": "2026.2.3",
-        "webhook": "http://192.0.2.20:8123/api/webhook/logger_app_0123456789ab"
+        "webhook": "http://192.0.2.20:8123/api/webhook/logger_app_0123456789ab",
+        "learn": true
       },
       "scenes": [
         {
@@ -868,7 +869,11 @@
       "rules_rev": "4.1761559000",
       "scenes_rev": "1.1761558000",
       "catalog_at": "2026-10-27T10:00:00.120000+00:00",
-      "catalog_wanted": false
+      "catalog_wanted": false,
+      "learn": {
+        "id": "5b1f0d3e-8c2a-4e6b-9a7d-2f4c6e8a0b13",
+        "seconds": 30
+      }
     }
   },
   "ha_action_result": {
@@ -971,6 +976,63 @@
             "once_a_day": false
           },
           "problem": "Home Assistant refused the trigger: Unknown entity binary_sensor.front_door"
+        },
+        {
+          "id": 8,
+          "kind": "from_ha",
+          "name": "Hall remote · On → Café",
+          "enabled": true,
+          "when": {
+            "type": "event",
+            "event_type": "zha_event",
+            "event_data": {
+              "device_id": "fedcba9876543210fedcba9876543210",
+              "device_ieee": "00:11:22:33:44:55:66:77",
+              "endpoint_id": 1,
+              "cluster_id": 6,
+              "command": "on"
+            },
+            "entity_id": null,
+            "device": "Hall remote",
+            "words": "On"
+          },
+          "do": [
+            {
+              "type": "quick",
+              "preset_id": 13
+            }
+          ],
+          "options": {
+            "quiet": null,
+            "min_gap_s": 0,
+            "once_a_day": false
+          },
+          "problem": null
+        },
+        {
+          "id": 10,
+          "kind": "from_ha",
+          "name": "Bedside button · Short release → wake the tablet",
+          "enabled": true,
+          "when": {
+            "type": "event",
+            "event_type": "short_release",
+            "event_data": null,
+            "entity_id": "event.bedside_button",
+            "device": "Bedside button",
+            "words": "Short release"
+          },
+          "do": [
+            {
+              "type": "tablet_wake"
+            }
+          ],
+          "options": {
+            "quiet": null,
+            "min_gap_s": 0,
+            "once_a_day": false
+          },
+          "problem": null
         }
       ]
     }
@@ -1010,6 +1072,58 @@
     },
     "200": {
       "ok": true
+    }
+  },
+  "ha_learn": {
+    "request_device": {
+      "heard": {
+        "type": "device",
+        "id": "9f3c2a1b0d4e5f60",
+        "device": "Pill box button",
+        "area": "Kitchen",
+        "words": "Button 1 · short press",
+        "trigger": {
+          "trigger": "device",
+          "domain": "zha",
+          "device_id": "0123456789abcdef0123456789abcdef",
+          "type": "remote_button_short_press",
+          "subtype": "button_1"
+        }
+      }
+    },
+    "request_event": {
+      "heard": {
+        "type": "event",
+        "event_type": "zha_event",
+        "event_data": {
+          "device_id": "fedcba9876543210fedcba9876543210",
+          "device_ieee": "00:11:22:33:44:55:66:77",
+          "endpoint_id": 1,
+          "cluster_id": 6,
+          "command": "on"
+        },
+        "entity_id": null,
+        "device": "Hall remote",
+        "words": "On"
+      }
+    },
+    "request_entity": {
+      "heard": {
+        "type": "event",
+        "event_type": "short_release",
+        "event_data": null,
+        "entity_id": "event.bedside_button",
+        "device": "Bedside button",
+        "words": "Short release"
+      }
+    },
+    "200": {
+      "ok": true,
+      "words": "Pill box button · Button 1 · short press"
+    },
+    "409": {
+      "ok": false,
+      "error": "Not listening any more."
     }
   },
   "ha_scenes": {
@@ -1310,6 +1424,70 @@
       "title": "Vitamin D",
       "warning": "Vitamin D: already taken, next at 20:00",
       "words": "Took · Vitamin D"
+    },
+    "varies": {
+      "alternatives": [
+        {
+          "confidence": 0.35,
+          "eager": false,
+          "head": "Add task",
+          "intent": "task",
+          "label": "Task",
+          "level": "low",
+          "needs": [],
+          "parts": [
+            "inbox"
+          ],
+          "title": "had 3 slices of toast",
+          "warning": null,
+          "words": "Add task · had 3 slices of toast · inbox"
+        }
+      ],
+      "confidence": 0.95,
+      "eager": true,
+      "fields": {
+        "at": null,
+        "count": 3.0,
+        "date_only": false,
+        "grams": 79.5,
+        "key": "card:5",
+        "kind": "food",
+        "name": "Toast",
+        "planned": false,
+        "prec": "est",
+        "unit": "slice",
+        "verbatim": null
+      },
+      "head": "Log",
+      "intent": "food",
+      "intents": [
+        {
+          "intent": "food",
+          "label": "Food"
+        },
+        {
+          "intent": "shopping",
+          "label": "Shopping"
+        },
+        {
+          "intent": "diary",
+          "label": "Diary"
+        },
+        {
+          "intent": "task",
+          "label": "Task"
+        }
+      ],
+      "label": "Food",
+      "level": "high",
+      "needs": [],
+      "parts": [
+        "now"
+      ],
+      "text": "had 3 slices of toast",
+      "title": "Toast 3 slice",
+      "warning": null,
+      "words": "Log · Toast 3 slice · now"
     },
     "count": {
       "alternatives": [

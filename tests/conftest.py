@@ -57,14 +57,14 @@ def mock_ha(
     scenes: dict[str, Any] | None = None,
     api: str = API,
 ) -> None:
-    queue = actions or {**contract["ha_actions"]["200"], "actions": []}
+    queue = actions or {**contract["ha_actions"]["200"], "actions": [], "learn": None}
     if rules is None:
         rules = {
             **contract["ha_rules"]["200"],
             "rules": [
                 r
                 for r in contract["ha_rules"]["200"]["rules"]
-                if r["when"]["type"] != "device"
+                if r["when"]["type"] not in ("device", "event")
             ],
         }
     aioclient_mock.get(f"{api}/ha/actions", json=queue)
@@ -75,6 +75,7 @@ def mock_ha(
         (r"/ha/actions/\d+/result$", contract["ha_action_result"]["200"]),
         (r"/ha/rules/\d+/state$", contract["ha_rule_state"]["200"]),
         (r"/ha/rules/\d+/fire$", contract["ha_rule_fire"]["200"]),
+        (r"/ha/learn/[0-9a-f-]+$", contract["ha_learn"]["200"]),
     ):
         aioclient_mock.post(re.compile(re.escape(api) + route), json=answer)
 

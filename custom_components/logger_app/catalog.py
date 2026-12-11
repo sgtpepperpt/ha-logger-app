@@ -89,7 +89,7 @@ async def async_build(hass: HomeAssistant, webhook: str | None) -> dict[str, Any
     zones = lookup.rows("zone", with_area=False)
     away = [z["name"] for z in zones if z[CONF_ENTITY_ID] != "zone.home"]
     return {
-        "ha": {"version": HA_VERSION, "webhook": webhook},
+        "ha": {"version": HA_VERSION, "webhook": webhook, "learn": True},
         "scenes": lookup.rows("scene"),
         "scripts": lookup.rows("script"),
         "lights": lookup.rows("light", extra=lambda state, _: _light(hass, state)),
@@ -103,14 +103,14 @@ async def async_build(hass: HomeAssistant, webhook: str | None) -> dict[str, Any
         "entities": lookup.rows(
             TRIGGER_DOMAINS, extra=_trigger_states(away), cap=ENTITIES_CAP
         ),
-        "device_triggers": await _device_triggers(hass, lookup),
+        "device_triggers": await device_triggers(hass, lookup),
     }
 
 
 def notify_targets(hass: HomeAssistant) -> list[Row]:
     phones = _phone_names(hass)
     rows = [
-        {"service": f"notify.{service}", "name": phones.get(service) or _human(service)}
+        {"service": f"notify.{service}", "name": phones.get(service) or human(service)}
         for service in hass.services.async_services_for_domain("notify")
         if service not in NOT_A_TARGET
     ]
@@ -119,7 +119,7 @@ def notify_targets(hass: HomeAssistant) -> list[Row]:
 
 def notify_name(hass: HomeAssistant, service: str) -> str:
     name = service.removeprefix("notify.")
-    return _phone_names(hass).get(name) or _human(name)
+    return _phone_names(hass).get(name) or human(name)
 
 
 def _phone_names(hass: HomeAssistant) -> dict[str, str]:
@@ -130,7 +130,7 @@ def _phone_names(hass: HomeAssistant) -> dict[str, str]:
     return names
 
 
-def _human(name: str) -> str:
+def human(name: str) -> str:
     words = name.removeprefix("mobile_app_").replace("_", " ").strip()
     return words[:1].upper() + words[1:] if words else name
 
@@ -215,7 +215,10 @@ def _trigger_states(zones: list[str]) -> Callable[[State, str], Row]:
     return states
 
 
-async def _device_triggers(hass: HomeAssistant, lookup: _Lookup) -> list[Row]:
+async def device_triggers(
+    hass: HomeAssistant, lookup: _Lookup | None = None
+) -> list[Row]:
+    lookup = lookup or _Lookup(hass)
     found = await async_get_device_automations(hass, DeviceAutomationType.TRIGGER)
     rows = []
     for device_id, triggers in found.items():
@@ -256,7 +259,7 @@ def _config(trigger: dict[str, Any]) -> dict[str, Any]:
 
 def _trigger_words(config: dict[str, Any]) -> str:
     parts = [
-        _human(str(config[key])) if n == 0 else str(config[key]).replace("_", " ")
+        human(str(config[key])) if n == 0 else str(config[key]).replace("_", " ")
         for n, key in enumerate(k for k in ("subtype", "type") if config.get(k))
     ]
     return " · ".join(parts) or "trigger"
