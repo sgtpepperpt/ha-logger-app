@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 import json
 from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 from yarl import URL
@@ -96,6 +97,15 @@ class LoggerClient:
     async def fire(self, quick_id: int, **overrides: Any) -> dict[str, Any]:
         body = {k: v for k, v in overrides.items() if v is not None}
         return _object(await self._call("POST", f"/quick/{quick_id}/fire", body=body))
+
+    async def habit_tap(self, habit_id: str, uid: str) -> dict[str, Any]:
+        return _object(
+            await self._call(
+                "POST",
+                f"/habits/{quote(habit_id, safe='')}/tap",
+                body={"uid": uid, "source": "ha"},
+            )
+        )
 
     async def shopping_add(
         self,

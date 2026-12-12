@@ -365,7 +365,77 @@
       "journal": 4790,
       "meds": 4811,
       "tasks": 4805
-    }
+    },
+    "habits": [
+      {
+        "id": "water",
+        "name": "Water",
+        "icon": "glass-water",
+        "key": "GLASS",
+        "n": 3,
+        "amount": 750,
+        "unit": "ml",
+        "tap": 250,
+        "goal": 2000,
+        "limit": null,
+        "over": false,
+        "since": false,
+        "last_at": "2026-10-25T12:55:00Z",
+        "words": "750 ml of 2 L",
+        "ago": null
+      },
+      {
+        "id": "coffee",
+        "name": "Coffee",
+        "icon": "coffee",
+        "key": "COFFEE",
+        "n": 2,
+        "amount": 2,
+        "unit": null,
+        "tap": 1,
+        "goal": null,
+        "limit": null,
+        "over": false,
+        "since": true,
+        "last_at": "2026-10-25T11:20:00Z",
+        "words": "2",
+        "ago": "11:20 · 2 h 10"
+      },
+      {
+        "id": "cigarettes",
+        "name": "Cigarettes",
+        "icon": "cigarette",
+        "key": "SMOKE",
+        "n": 6,
+        "amount": 6,
+        "unit": null,
+        "tap": 1,
+        "goal": null,
+        "limit": 5,
+        "over": true,
+        "since": true,
+        "last_at": "2026-10-25T13:05:00Z",
+        "words": "6 of 5",
+        "ago": "13:05 · 25 min"
+      },
+      {
+        "id": "h12",
+        "name": "Tea",
+        "icon": "leaf",
+        "key": "TEA",
+        "n": 0,
+        "amount": 0,
+        "unit": null,
+        "tap": 1,
+        "goal": 3,
+        "limit": null,
+        "over": false,
+        "since": false,
+        "last_at": null,
+        "words": "0 of 3",
+        "ago": null
+      }
+    ]
   },
   "quick": [
     {
@@ -467,6 +537,35 @@
         "Omega-3",
         "Zinc"
       ]
+    }
+  },
+  "habit_tap": {
+    "request": {
+      "uid": "5f0c1e2a-8b3d-4c6e-9a7f-1d2e3b4c5a69",
+      "source": "ha"
+    },
+    "201": {
+      "id": 4824,
+      "habit": "coffee",
+      "name": "Coffee",
+      "key": "COFFEE",
+      "day": "2026-10-25",
+      "n": 3,
+      "amount": 3,
+      "words": "3",
+      "over": false,
+      "last_at": "2026-10-25T13:30:00Z",
+      "ago": "13:30 · now",
+      "undo": [
+        {
+          "method": "DELETE",
+          "path": "/habits/coffee/taps/4824"
+        }
+      ]
+    },
+    "404": {
+      "error": "Tea is switched off",
+      "status": 404
     }
   },
   "shopping": {

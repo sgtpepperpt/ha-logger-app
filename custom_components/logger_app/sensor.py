@@ -15,7 +15,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UnitOfBloodGlucoseConcentration
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -27,11 +27,14 @@ from .coordinator import (
     LoggerData,
     count,
     dig,
+    flag,
     glucose_age,
+    habit,
     instant,
     number,
 )
 from .entity import LoggerEntity
+from .habits import KEY as HABIT_KEY, async_follow, icon
 
 PARALLEL_UPDATES = 0
 
@@ -251,6 +254,13 @@ async def async_setup_entry(
         if entity_id := registry.async_get_entity_id(SENSOR_DOMAIN, DOMAIN, unique_id):
             registry.async_remove(entity_id)
     async_add_entities(LoggerSensor(coordinator, d) for d in descriptions)
+    async_follow(
+        hass,
+        entry,
+        SENSOR_DOMAIN,
+        async_add_entities,
+        lambda habit_id: LoggerHabitSensor(coordinator, habit_id),
+    )
 
 
 class LoggerSensor(LoggerEntity, SensorEntity):
@@ -272,3 +282,47 @@ class LoggerSensor(LoggerEntity, SensorEntity):
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self.coordinator.data)
+
+
+def _text(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+class LoggerHabitSensor(LoggerEntity, SensorEntity):
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"since_last"})
+
+    def __init__(self, coordinator: LoggerCoordinator, habit_id: str) -> None:
+        super().__init__(coordinator, f"{HABIT_KEY}{habit_id}")
+        self.habit_id = habit_id
+        self._show()
+
+    def _show(self) -> None:
+        if (h := habit(self.coordinator.data, self.habit_id)) is None:
+            return
+        self._attr_name = _text(h.get("name")) or self.habit_id
+        self._attr_icon = icon(h.get("icon"))
+        self._attr_native_unit_of_measurement = _text(h.get("unit")) or None
+        self._attr_native_value = number(h.get("amount"))
+        self._attr_extra_state_attributes = {
+            "id": self.habit_id,
+            "taps": number(h.get("n")),
+            "goal": number(h.get("goal")),
+            "limit": number(h.get("limit")),
+            "over": flag(h.get("over")),
+            "words": _text(h.get("words")),
+            "last_at": _text(h.get("last_at")),
+            "since_last": _text(h.get("ago")),
+        }
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and habit(self.coordinator.data, self.habit_id) is not None
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._show()
+        super()._handle_coordinator_update()

@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL
@@ -63,6 +64,17 @@ def count(value: Any) -> int | None:
 
 def flag(value: Any) -> bool | None:
     return value if isinstance(value, bool) else None
+
+
+def habits(data: LoggerData) -> list[dict[str, Any]] | None:
+    listed = data.status.get("habits")
+    if not isinstance(listed, list):
+        return None
+    return [h for h in listed if isinstance(h, dict) and isinstance(h.get("id"), str)]
+
+
+def habit(data: LoggerData, habit_id: str) -> dict[str, Any] | None:
+    return next((h for h in habits(data) or [] if h["id"] == habit_id), None)
 
 
 def instant(value: Any) -> datetime | None:
@@ -144,6 +156,17 @@ class LoggerCoordinator(DataUpdateCoordinator[LoggerData]):
                 self.read_quick_next()
             raise
         self._fired(answer.get("kind"), answer.get("name"), answer.get("words"))
+        await self.async_request_refresh()
+        return answer
+
+    async def async_habit_tap(self, habit_id: str) -> dict[str, Any]:
+        try:
+            answer = await self._ask(self.client.habit_tap(habit_id, str(uuid4())))
+        except HomeAssistantError as err:
+            if isinstance(err.__cause__, LoggerRefused) and err.__cause__.status == 404:
+                await self.async_request_refresh()
+            raise
+        self._fired("habit", answer.get("name"), answer.get("words"))
         await self.async_request_refresh()
         return answer
 

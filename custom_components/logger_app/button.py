@@ -10,8 +10,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import LoggerConfigEntry, LoggerCoordinator
+from .coordinator import LoggerConfigEntry, LoggerCoordinator, habit
 from .entity import LoggerEntity
+from .habits import KEY as HABIT_KEY, async_follow, icon
 
 PARALLEL_UPDATES = 1
 
@@ -78,6 +79,13 @@ async def async_setup_entry(
 
     sync_quick()
     entry.async_on_unload(coordinator.async_add_listener(sync_quick))
+    async_follow(
+        hass,
+        entry,
+        BUTTON_DOMAIN,
+        async_add_entities,
+        lambda habit_id: LoggerHabitButton(coordinator, habit_id),
+    )
 
 
 class LoggerQuickButton(LoggerEntity, ButtonEntity):
@@ -115,6 +123,44 @@ class LoggerQuickButton(LoggerEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_fire(self.quick_id)
+
+
+class LoggerHabitButton(LoggerEntity, ButtonEntity):
+    _attr_translation_key = "habit_tap"
+
+    def __init__(self, coordinator: LoggerCoordinator, habit_id: str) -> None:
+        super().__init__(coordinator, f"{HABIT_KEY}{habit_id}")
+        self.habit_id = habit_id
+        self._attr_extra_state_attributes = {"id": habit_id}
+        self._show()
+
+    def _show(self) -> None:
+        if (h := habit(self.coordinator.data, self.habit_id)) is None:
+            return
+        name = h.get("name")
+        placeholders = {
+            "name": name if isinstance(name, str) and name else self.habit_id
+        }
+        if getattr(self, "_attr_translation_placeholders", None) != placeholders:
+            self._attr_translation_placeholders = placeholders
+            # HA caches the translated name; a new placeholder doesn't clear it.
+            self.__dict__.pop("name", None)
+        self._attr_icon = icon(h.get("icon"))
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and habit(self.coordinator.data, self.habit_id) is not None
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._show()
+        super()._handle_coordinator_update()
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_habit_tap(self.habit_id)
 
 
 class LoggerTabletWakeButton(LoggerEntity, ButtonEntity):

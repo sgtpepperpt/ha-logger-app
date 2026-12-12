@@ -86,7 +86,8 @@
     },
     "button": {
       "tablet_wake": { "name": "Tablet wake" },
-      "refresh": { "name": "Refresh" }
+      "refresh": { "name": "Refresh" },
+      "habit_tap": { "name": "Log {name}" }
     },
     "calendar": {
       "calendar": { "name": "Calendar" }

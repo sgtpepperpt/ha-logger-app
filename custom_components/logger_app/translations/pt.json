@@ -86,7 +86,8 @@
     },
     "button": {
       "tablet_wake": { "name": "Acordar o tablet" },
-      "refresh": { "name": "Atualizar" }
+      "refresh": { "name": "Atualizar" },
+      "habit_tap": { "name": "Registar {name}" }
     },
     "calendar": {
       "calendar": { "name": "Calendário" }
