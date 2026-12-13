@@ -109,6 +109,44 @@ async def test_attributes(
     assert (cgm["of"], cgm["via"]) == (15, "detected")
     problems = hass.states.get("sensor.logger_problems").attributes["texts"]
     assert len(problems) == 2
+    left = hass.states.get("sensor.logger_left_kcal").attributes
+    assert (left["bonus_left"], left["with_bonus"]) == (None, 447)
+
+
+@pytest.mark.parametrize(
+    ("food", "state", "bonus_left", "with_bonus"),
+    [
+        # Logger's own figure: goal + bank - used; the exercise bonus beside it.
+        ({"left_bank": 271, "bonus_left": 112, "left": 383}, "271", 112, 383),
+        ({"left_bank": -45, "bonus_left": 67, "left": 67}, "-45", 67, 67),
+        ({"left_bank": -195, "bonus_left": 0, "left": -83}, "-195", 0, -83),
+        # An older Logger: no `left_bank`, so `left`.
+        ({"left": 383}, "383", None, 383),
+    ],
+)
+async def test_left_is_logger_s_figure(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+    food: dict[str, Any],
+    state: str,
+    bonus_left: int | None,
+    with_bonus: int,
+) -> None:
+    status = contract["status"]
+    for key in ("left", "left_bank", "bonus_left"):
+        status["food"].pop(key, None)
+    status["food"] |= food
+    mock_reads(aioclient_mock, contract, status=status)
+    await setup_entry(hass, config_entry)
+
+    left = hass.states.get("sensor.logger_left_kcal")
+    assert left.state == state
+    assert (left.attributes["bonus_left"], left.attributes["with_bonus"]) == (
+        bonus_left,
+        with_bonus,
+    )
 
 
 async def test_null_is_unknown_never_zero(
@@ -118,7 +156,7 @@ async def test_null_is_unknown_never_zero(
     config_entry: MockConfigEntry,
 ) -> None:
     status = contract["status"]
-    status["food"] |= {"left": None, "free": None, "banked": None}
+    status["food"] |= {"left": None, "left_bank": None, "free": None, "banked": None}
     status |= {"glucose": None, "medication": None, "care": None}
     status |= {"steps": None, "tasks": None}
     del status["refill"]

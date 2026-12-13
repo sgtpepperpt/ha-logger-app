@@ -41,6 +41,10 @@ WORDS: dict[str, dict[str, str]] = {
         EN: "{n} calories left today.",
     },
     "over": {PT: "Passaste {n} calorias hoje.", EN: "{n} calories over today."},
+    "into_bonus": {
+        PT: "Já usaste {n} calorias do bónus hoje.",
+        EN: "{n} calories into your bonus today.",
+    },
     "on_goal": {
         PT: "Estás no objetivo de hoje.",
         EN: "Right on today's goal.",
@@ -235,7 +239,17 @@ def _int(value: Any) -> int | None:
 
 
 def free(lang: str, status: dict[str, Any]) -> str:
-    left = _dig(status, "food", "left")
+    food = _dig(status, "food")
+    left = _dig(food, "left")
+    if isinstance(food, dict) and "left_bank" in food:
+        # Logger's own figure: goal + bank - used; past it, the exercise bonus first.
+        lane = _int(food["left_bank"])
+        if lane is not None and lane < 0:
+            total = _int(left)
+            if total is not None and total >= 0:
+                return say(lang, "into_bonus", n=-lane)
+            return say(lang, "over", n=-(total if total is not None else lane))
+        left = lane
     n = _int(left if left is not None else _dig(status, "food", "free"))
     if n is None:
         return say(lang, "no_goal")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -56,6 +56,22 @@ def _food(key: str) -> LoggerSensorDescription:
         suggested_display_precision=0,
         value_fn=lambda d: number(dig(d.status, "food", key)),
     )
+
+
+def _left_kcal(status: Any) -> int | float | None:
+    """Left today as Logger shows it: goal + bank - eaten - planned, signed; the
+    exercise bonus beside it. An older Logger without `left_bank`: `left`."""
+    food = dig(status, "food")
+    if isinstance(food, dict) and "left_bank" in food:
+        return number(food["left_bank"])
+    return number(dig(food, "left"))
+
+
+def _left_attrs(data: LoggerData) -> dict[str, Any]:
+    return {
+        "bonus_left": number(dig(data.status, "food", "bonus_left")),
+        "with_bonus": number(dig(data.status, "food", "left")),
+    }
 
 
 type Row = dict[str, Any]
@@ -163,7 +179,9 @@ def _steps_attrs(data: LoggerData) -> dict[str, Any]:
 
 
 SENSORS: tuple[LoggerSensorDescription, ...] = (
-    _food("left"),
+    replace(
+        _food("left"), value_fn=lambda d: _left_kcal(d.status), attrs_fn=_left_attrs
+    ),
     _food("free"),
     _food("eaten"),
     _food("planned"),

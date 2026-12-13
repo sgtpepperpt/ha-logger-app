@@ -143,6 +143,35 @@ def test_nothing_written_words() -> None:
 
 
 @pytest.mark.parametrize(
+    ("left_bank", "left", "pt", "en"),
+    [
+        (271, 383, "Restam-te 271 calorias hoje.", "271 calories left today."),
+        (
+            -45,
+            67,
+            "Já usaste 45 calorias do bónus hoje.",
+            "45 calories into your bonus today.",
+        ),
+        (
+            -112,
+            0,
+            "Já usaste 112 calorias do bónus hoje.",
+            "112 calories into your bonus today.",
+        ),
+        (-195, -83, "Passaste 83 calorias hoje.", "83 calories over today."),
+        (-40, -40, "Passaste 40 calorias hoje.", "40 calories over today."),
+        (0, 112, "Estás no objetivo de hoje.", "Right on today's goal."),
+        (None, None, "Hoje não há objetivo de calorias.", "No calorie goal today."),
+    ],
+)
+def test_left(left_bank: int | None, left: int | None, pt: str, en: str) -> None:
+    status = deepcopy(CONTRACT["status"])
+    status["food"] |= {"left_bank": left_bank, "left": left, "free": left_bank}
+    assert (speech.free("pt", status), speech.free("en", status)) == (pt, en)
+    assert speech.free("en", {}) == "No calorie goal today."
+
+
+@pytest.mark.parametrize(
     ("left", "pt", "en"),
     [
         (447, "Restam-te 447 calorias hoje.", "447 calories left today."),
@@ -151,15 +180,16 @@ def test_nothing_written_words() -> None:
         (None, "Hoje não há objetivo de calorias.", "No calorie goal today."),
     ],
 )
-def test_left(left: int | None, pt: str, en: str) -> None:
+def test_left_from_an_older_logger(left: int | None, pt: str, en: str) -> None:
     status = deepcopy(CONTRACT["status"])
+    del status["food"]["left_bank"]
     status["food"] |= {"left": left, "free": left}
     assert (speech.free("pt", status), speech.free("en", status)) == (pt, en)
-    assert speech.free("en", {}) == "No calorie goal today."
 
 
 def test_left_falls_back_to_free() -> None:
     status = deepcopy(CONTRACT["status"])
+    del status["food"]["left_bank"]
     del status["food"]["left"]
     assert speech.free("en", status) == "75 calories left today."
     status["food"]["left"] = None

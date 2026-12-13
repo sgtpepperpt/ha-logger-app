@@ -25,7 +25,9 @@
       "eaten": 1161,
       "planned": 864,
       "free": 75,
-      "left": 447
+      "left": 447,
+      "left_bank": 447,
+      "bonus_left": null
     },
     "glucose": {
       "mgdl": 94,
