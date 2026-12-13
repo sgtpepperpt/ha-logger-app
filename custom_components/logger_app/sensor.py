@@ -14,10 +14,11 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfBloodGlucoseConcentration
+from homeassistant.const import UnitOfBloodGlucoseConcentration, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.typing import StateType
 
 from .const import DOMAIN, HIDE_MIN
@@ -25,6 +26,7 @@ from .coordinator import (
     LoggerConfigEntry,
     LoggerCoordinator,
     LoggerData,
+    activity,
     count,
     dig,
     flag,
@@ -32,9 +34,17 @@ from .coordinator import (
     habit,
     instant,
     number,
+    routine,
 )
 from .entity import LoggerEntity
-from .habits import KEY as HABIT_KEY, async_follow, icon
+from .habits import (
+    ACTIVITY_KEY,
+    KEY as HABIT_KEY,
+    activity_icon,
+    activity_ids,
+    async_follow,
+    icon,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -178,6 +188,77 @@ def _steps_attrs(data: LoggerData) -> dict[str, Any]:
     return {"day": steps.get("day"), "as_of": steps.get("as_of")}
 
 
+def _routine_words(data: LoggerData) -> str | None:
+    words = dig(routine(data), "words")
+    return words if isinstance(words, str) else None
+
+
+def _routine_attrs(data: LoggerData) -> dict[str, Any]:
+    if (r := routine(data)) is None:
+        return {}
+    nxt = r.get("next") if isinstance(r.get("next"), dict) else {}
+    return {
+        "id": r.get("id"),
+        "name": r.get("name"),
+        "done": number(r.get("n")),
+        "of": number(r.get("of")),
+        "skipped": number(r.get("skipped")),
+        "next": nxt.get("name"),
+        "next_kind": nxt.get("kind"),
+        "running": flag(r.get("running")),
+        "done_at": r.get("done_at"),
+    }
+
+
+def _cooking(data: LoggerData) -> str | None:
+    cook = data.status.get("cook")
+    if not isinstance(cook, dict):
+        return None
+    stage = cook.get("stage")
+    if stage == "weigh":
+        return "Weigh"
+    if stage == "finish":
+        return "Finish"
+    n, of = number(cook.get("n")), number(cook.get("of"))
+    return f"Step {n} of {of}" if n is not None and of else None
+
+
+def _cooking_attrs(data: LoggerData) -> dict[str, Any]:
+    cook = data.status.get("cook")
+    if not isinstance(cook, dict):
+        return {}
+    return {
+        "name": cook.get("name"),
+        "step": cook.get("text"),
+        "n": number(cook.get("n")),
+        "of": number(cook.get("of")),
+        "stage": cook.get("stage"),
+        "timer": dig(cook, "timer", "name"),
+        "timer_ends": dig(cook, "timer", "ends"),
+    }
+
+
+def _bring_today(data: LoggerData) -> int | None:
+    """Things to bring today: the way's count the day you go (or packing for it, no day said); 0 on
+    another day; none = no way to go."""
+    bring = data.status.get("bring")
+    if not isinstance(bring, dict):
+        return None
+    days = number(bring.get("in_days"))
+    return number(bring.get("n")) if days is None or days <= 0 else 0
+
+
+def _bring_attrs(data: LoggerData) -> dict[str, Any]:
+    bring = data.status.get("bring")
+    if not isinstance(bring, dict):
+        return {}
+    return {
+        "to": dig(bring, "to", "name"),
+        "in_days": number(bring.get("in_days")),
+        "rows": [r.get("name") for r in bring.get("rows") or [] if isinstance(r, dict)],
+    }
+
+
 SENSORS: tuple[LoggerSensorDescription, ...] = (
     replace(
         _food("left"), value_fn=lambda d: _left_kcal(d.status), attrs_fn=_left_attrs
@@ -244,6 +325,25 @@ SENSORS: tuple[LoggerSensorDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda d: instant(dig(d.status, "glucose", "sensor", "ends")),
     ),
+    LoggerSensorDescription(
+        key="routine",
+        translation_key="routine",
+        value_fn=_routine_words,
+        attrs_fn=_routine_attrs,
+    ),
+    LoggerSensorDescription(
+        key="cooking",
+        translation_key="cooking",
+        value_fn=_cooking,
+        attrs_fn=_cooking_attrs,
+    ),
+    LoggerSensorDescription(
+        key="bring_today",
+        translation_key="bring_today",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=_bring_today,
+        attrs_fn=_bring_attrs,
+    ),
 )
 
 PROBLEMS = LoggerSensorDescription(
@@ -272,12 +372,22 @@ async def async_setup_entry(
         if entity_id := registry.async_get_entity_id(SENSOR_DOMAIN, DOMAIN, unique_id):
             registry.async_remove(entity_id)
     async_add_entities(LoggerSensor(coordinator, d) for d in descriptions)
+    async_add_entities([LoggerLastPressSensor(coordinator)])
     async_follow(
         hass,
         entry,
         SENSOR_DOMAIN,
         async_add_entities,
         lambda habit_id: LoggerHabitSensor(coordinator, habit_id),
+    )
+    async_follow(
+        hass,
+        entry,
+        SENSOR_DOMAIN,
+        async_add_entities,
+        lambda key: LoggerActivitySensor(coordinator, int(key)),
+        ACTIVITY_KEY,
+        activity_ids,
     )
 
 
@@ -304,6 +414,52 @@ class LoggerSensor(LoggerEntity, SensorEntity):
 
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) else None
+
+
+PRESS_ATTRS = ("ok", "refused", "kind", "name", "at")
+
+
+class LoggerLastPressSensor(LoggerEntity, SensorEntity, RestoreEntity):
+    """What the last button press or rule trigger answered, and how it went."""
+
+    _attr_translation_key = "last_press"
+
+    def __init__(self, coordinator: LoggerCoordinator) -> None:
+        super().__init__(coordinator, "last_press")
+        self._press: dict[str, Any] | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (
+            last := await self.async_get_last_state()
+        ) is not None and last.state not in (
+            "unknown",
+            "unavailable",
+        ):
+            self._press = {
+                "words": last.state,
+                **{k: last.attributes.get(k) for k in PRESS_ATTRS},
+            }
+        self.async_on_remove(self.coordinator.async_add_press_listener(self._pressed))
+
+    @callback
+    def _pressed(self) -> None:
+        self._press = self.coordinator.last_press
+        self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str | None:
+        return self._press["words"] if self._press else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if not self._press:
+            return None
+        return {k: self._press.get(k) for k in PRESS_ATTRS}
 
 
 class LoggerHabitSensor(LoggerEntity, SensorEntity):
@@ -338,6 +494,50 @@ class LoggerHabitSensor(LoggerEntity, SensorEntity):
         return (
             super().available
             and habit(self.coordinator.data, self.habit_id) is not None
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._show()
+        super()._handle_coordinator_update()
+
+
+class LoggerActivitySensor(LoggerEntity, SensorEntity):
+    """An activity switched on: today's minutes (none yet = unknown), the week, what runs."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _unrecorded_attributes = frozenset({"clock"})
+
+    def __init__(self, coordinator: LoggerCoordinator, activity_id: int) -> None:
+        super().__init__(coordinator, f"{ACTIVITY_KEY}{activity_id}")
+        self.activity_id = activity_id
+        self._show()
+
+    def _show(self) -> None:
+        if (a := activity(self.coordinator.data, self.activity_id)) is None:
+            return
+        running = dig(self.coordinator.data.status, "sessions", "running")
+        mine = isinstance(running, dict) and running.get("activity") == self.activity_id
+        self._attr_name = _text(a.get("name")) or str(self.activity_id)
+        self._attr_icon = activity_icon(a.get("icon"))
+        self._attr_native_value = number(a.get("today"))
+        self._attr_extra_state_attributes = {
+            "id": self.activity_id,
+            "week": number(a.get("week")),
+            "words": _text(a.get("words")),
+            "goal_min": number(a.get("goal_min")),
+            "running": flag(a.get("running")),
+            "started_at": _text(running.get("start")) if mine else None,
+            "clock": _text(running.get("clock")) if mine else None,
+        }
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and activity(self.coordinator.data, self.activity_id) is not None
         )
 
     @callback

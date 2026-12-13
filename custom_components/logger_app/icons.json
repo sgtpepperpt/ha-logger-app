@@ -21,7 +21,11 @@
       "problems": { "default": "mdi:alert-circle-outline" },
       "refill_soon": { "default": "mdi:pill-multiple" },
       "sensor_day": { "default": "mdi:radiobox-marked" },
-      "sensor_ends": { "default": "mdi:timer-sand" }
+      "sensor_ends": { "default": "mdi:timer-sand" },
+      "routine": { "default": "mdi:format-list-checks" },
+      "cooking": { "default": "mdi:pot-steam" },
+      "bring_today": { "default": "mdi:bag-suitcase" },
+      "last_press": { "default": "mdi:gesture-tap-button" }
     },
     "binary_sensor": {
       "medication_overdue": {
@@ -51,7 +55,9 @@
     },
     "button": {
       "tablet_wake": { "default": "mdi:tablet" },
-      "refresh": { "default": "mdi:refresh" }
+      "refresh": { "default": "mdi:refresh" },
+      "routine_next": { "default": "mdi:check-circle-outline" },
+      "cook_next": { "default": "mdi:skip-next" }
     },
     "calendar": {
       "calendar": { "default": "mdi:calendar" }

@@ -1043,7 +1043,50 @@ async def test_fire_gives_up_after_the_retries(
     assert "Logger rule 7 fired at" in caplog.text
 
 
-@pytest.mark.parametrize("answer", ["200_skipped", "200_failed"])
+@pytest.mark.parametrize(
+    ("answer", "state", "ok", "refused"),
+    [
+        ("200", "Morning box: 1 tab", True, False),
+        ("200_refused", "already taken: Omega-3", False, True),
+        ("200_failed", "That medicine is gone.", False, False),
+    ],
+)
+async def test_a_rule_s_press_is_the_last_press(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    ruled: MockConfigEntry,
+    answer: str,
+    state: str,
+    ok: bool,
+    refused: bool,
+) -> None:
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{API}/ha/rules/7/fire", json=contract["ha_rule_fire"][answer])
+    hass.states.async_set("binary_sensor.front_door", "on")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    last = hass.states.get("sensor.logger_last_press")
+    assert last.state == state
+    assert (last.attributes["ok"], last.attributes["refused"]) == (ok, refused)
+    assert last.attributes["kind"] == "rule"
+
+
+async def test_a_skipped_fire_is_no_press(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    ruled: MockConfigEntry,
+) -> None:
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(
+        f"{API}/ha/rules/7/fire", json=contract["ha_rule_fire"]["200_skipped"]
+    )
+    hass.states.async_set("binary_sensor.front_door", "on")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("sensor.logger_last_press").state == "unknown"
+
+
+@pytest.mark.parametrize("answer", ["200_skipped", "200_failed", "200_refused"])
 async def test_fire_answers_are_loggers_business(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

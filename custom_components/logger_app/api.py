@@ -107,6 +107,35 @@ class LoggerClient:
             )
         )
 
+    async def routine_next(self, routine_id: int, uid: str) -> dict[str, Any]:
+        return _object(
+            await self._call(
+                "POST",
+                f"/routine/{routine_id}/next",
+                body={"act": "next", "uid": uid, "source": "ha"},
+            )
+        )
+
+    async def session_start(self, activity_id: int, uid: str) -> dict[str, Any]:
+        return _object(
+            await self._call(
+                "POST",
+                "/sessions/start",
+                body={"activity": activity_id, "uid": uid, "source": "ha"},
+            )
+        )
+
+    async def session_stop(self, session_id: int) -> dict[str, Any]:
+        return _object(
+            await self._call("POST", "/sessions/stop", body={"id": session_id})
+        )
+
+    async def cook_go(self, go: str, at: str | None) -> dict[str, Any]:
+        body: dict[str, Any] = {"go": go}
+        if at:
+            body["from"] = at
+        return _object(await self._call("POST", "/recipes/cook/go", body=body))
+
     async def shopping_add(
         self,
         name: str,

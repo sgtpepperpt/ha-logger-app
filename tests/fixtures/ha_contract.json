@@ -437,7 +437,171 @@
         "words": "0 of 3",
         "ago": null
       }
-    ]
+    ],
+    "routines": [
+      {
+        "id": 3,
+        "name": "Morning",
+        "day": "2026-12-12",
+        "words": "Morning · 1 of 5 · next Make the bed",
+        "n": 1,
+        "of": 5,
+        "skipped": 0,
+        "next": {
+          "key": 1,
+          "kind": "line",
+          "name": "Make the bed",
+          "words": null,
+          "act": "line"
+        },
+        "running": false,
+        "in_time": true,
+        "started_at": null,
+        "done_at": null,
+        "take": false,
+        "steps": [
+          {
+            "key": 1,
+            "kind": "line",
+            "name": "Make the bed",
+            "state": "open",
+            "clock": null,
+            "words": null,
+            "one": null,
+            "act": "line"
+          },
+          {
+            "key": 2,
+            "kind": "dose",
+            "name": "Vitamin D",
+            "state": "open",
+            "clock": null,
+            "words": null,
+            "one": null,
+            "act": "tick"
+          },
+          {
+            "key": 3,
+            "kind": "food",
+            "name": "Chocolate",
+            "state": "open",
+            "clock": null,
+            "words": null,
+            "one": "8 g · 47 kcal",
+            "act": "tick"
+          },
+          {
+            "key": 4,
+            "kind": "habit",
+            "name": "Water",
+            "state": "done",
+            "clock": "07:00",
+            "words": "07:00",
+            "one": "+330 ml",
+            "act": "tick"
+          },
+          {
+            "key": 5,
+            "kind": "weigh",
+            "name": "Weigh-in",
+            "state": "open",
+            "clock": null,
+            "words": null,
+            "one": null,
+            "act": "open"
+          }
+        ]
+      }
+    ],
+    "sessions": {
+      "day": "2026-12-12",
+      "running": {
+        "id": 3,
+        "activity": 1,
+        "name": "Drawing",
+        "icon": "pencil",
+        "key": "DRAWING",
+        "task": null,
+        "start": "2026-12-12T19:30:00Z",
+        "end": null,
+        "min": 30,
+        "words": "30 min",
+        "clock": "0:30",
+        "day": "2026-12-12",
+        "running": true,
+        "long": false,
+        "line": null,
+        "photo": null,
+        "source": "ui"
+      },
+      "rows": [
+        {
+          "id": 1,
+          "name": "Drawing",
+          "icon": "pencil",
+          "key": "DRAWING",
+          "today": 110,
+          "week": 150,
+          "words": "2 h 30 of 5 h",
+          "goal_min": 300,
+          "running": true
+        },
+        {
+          "id": 2,
+          "name": "Guitar",
+          "icon": null,
+          "key": "GUITAR",
+          "today": null,
+          "week": null,
+          "words": null,
+          "goal_min": null,
+          "running": false
+        }
+      ],
+      "offers": []
+    },
+    "cook": {
+      "id": 3,
+      "name": "Chili",
+      "at": "s2",
+      "n": 2,
+      "of": 3,
+      "stage": "step",
+      "text": "Add the stock.",
+      "section": "Base",
+      "timer": {
+        "id": "ck3s2-1",
+        "name": "Simmer",
+        "step": 2,
+        "ends": "2026-12-12T19:12:00+00:00",
+        "ends_ms": 1797102720000,
+        "ms": 900000
+      },
+      "rows": 4,
+      "weighed": 2,
+      "others": 0,
+      "started_at": "2026-12-12T18:00:00+00:00"
+    },
+    "bring": {
+      "to": {
+        "id": 2,
+        "name": "Cabin"
+      },
+      "trip": null,
+      "packing": 4,
+      "in_days": 0,
+      "n": 2,
+      "rows": [
+        {
+          "id": 50,
+          "name": "Tripod"
+        },
+        {
+          "id": 51,
+          "name": "Charger"
+        }
+      ]
+    }
   },
   "quick": [
     {
@@ -568,6 +732,123 @@
     "404": {
       "error": "Tea is switched off",
       "status": 404
+    }
+  },
+  "routine_next": {
+    "request": {
+      "act": "next",
+      "uid": "7d2b4c1e-5a6f-4e8d-9b3c-2f1a0e9d8c7b",
+      "source": "ha"
+    },
+    "200": {
+      "ok": true,
+      "short": "DONE",
+      "summary": "Make the bed: done",
+      "what": "Make the bed"
+    },
+    "200_again": {
+      "again": true,
+      "ok": false,
+      "short": "AGAIN?",
+      "summary": "Vitamin D: press again"
+    }
+  },
+  "session_start": {
+    "request": {
+      "activity": 1,
+      "uid": "8e3c4c1e-5a6f-4e8d-9b3c-2f1a0e9d8c7b",
+      "source": "ha"
+    },
+    "201": {
+      "dropped": false,
+      "session": {
+        "activity": 1,
+        "clock": "0:30",
+        "day": "2026-12-12",
+        "end": null,
+        "icon": "pencil",
+        "id": 3,
+        "key": "DRAWING",
+        "line": null,
+        "long": false,
+        "min": 30,
+        "name": "Drawing",
+        "photo": null,
+        "running": true,
+        "source": "ui",
+        "start": "2026-12-12T19:30:00Z",
+        "task": null,
+        "words": "30 min"
+      },
+      "stopped": null,
+      "undo": [
+        {
+          "method": "DELETE",
+          "path": "/sessions/3"
+        }
+      ],
+      "words": "Drawing · from 19:30"
+    }
+  },
+  "session_stop": {
+    "request": {
+      "id": 3
+    },
+    "200": {
+      "dropped": false,
+      "session": {
+        "activity": 1,
+        "clock": null,
+        "day": "2026-12-12",
+        "end": "2026-12-12T20:00:00Z",
+        "icon": "pencil",
+        "id": 3,
+        "key": "DRAWING",
+        "line": null,
+        "long": false,
+        "min": 30,
+        "name": "Drawing",
+        "photo": null,
+        "running": false,
+        "source": "ui",
+        "start": "2026-12-12T19:30:00Z",
+        "task": null,
+        "words": "30 min"
+      },
+      "undo": [
+        {
+          "method": "POST",
+          "path": "/sessions/3/resume"
+        }
+      ],
+      "words": "Drawing · 30 min"
+    },
+    "409": {
+      "error": "Nothing running.",
+      "status": 409
+    }
+  },
+  "cook_go": {
+    "request": {
+      "go": "next",
+      "from": "s2"
+    },
+    "200": {
+      "at": "s3",
+      "id": 3,
+      "n": 3,
+      "name": "Chili",
+      "of": 3,
+      "ok": true,
+      "short": "STEP 3/3",
+      "stage": "step",
+      "text": "Simmer for 25 min.",
+      "was": "s2",
+      "words": "Step 3 of 3"
+    },
+    "409": {
+      "error": "Nothing cooking.",
+      "status": 409
     }
   },
   "shopping": {
@@ -1147,20 +1428,34 @@
       "ok": true,
       "ran": true,
       "skipped": null,
-      "words": "Morning box: 1 tab"
+      "words": "Morning box: 1 tab",
+      "wrote": true,
+      "refused": false
     },
     "200_skipped": {
       "ok": true,
       "ran": false,
       "skipped": "quiet",
-      "words": "Quiet hours, 23:00–07:30"
+      "words": "Quiet hours, 23:00–07:30",
+      "wrote": false,
+      "refused": false
+    },
+    "200_refused": {
+      "ok": true,
+      "ran": true,
+      "skipped": null,
+      "words": "already taken: Omega-3",
+      "wrote": false,
+      "refused": true
     },
     "200_failed": {
       "ok": false,
       "ran": true,
       "skipped": null,
-      "words": "already taken: Omega-3",
-      "error": "already taken: Omega-3"
+      "words": "That medicine is gone.",
+      "error": "That medicine is gone.",
+      "wrote": false,
+      "refused": false
     },
     "404": {
       "ok": false,

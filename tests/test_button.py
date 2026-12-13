@@ -15,7 +15,7 @@ from pytest_homeassistant.common import (
 )
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.logger_app.const import EVENT_FIRED, QUICK_EVERY
+from custom_components.logger_app.const import EVENT_FIRED, EVENT_REFUSED, QUICK_EVERY
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -83,7 +83,7 @@ async def test_press_fires_with_tz(
     ]
 
 
-async def test_press_refused_carries_loggers_words(
+async def test_press_twice_is_answered_not_an_error(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     contract: dict[str, Any],
@@ -94,12 +94,64 @@ async def test_press_refused_carries_loggers_words(
         f"{API}/quick/20/fire", status=409, json=contract["fire"]["409"]
     )
     await setup_entry(hass, config_entry)
-    events = async_capture_events(hass, EVENT_FIRED)
+    fired = async_capture_events(hass, EVENT_FIRED)
+    refused = async_capture_events(hass, EVENT_REFUSED)
 
-    with pytest.raises(HomeAssistantError, match="already taken: Omega-3, Zinc"):
-        await press(hass, "button.logger_morning_box")
-    assert events == []
+    await press(hass, "button.logger_morning_box")
+    assert fired == []
+    assert [e.data for e in refused] == [
+        {
+            "kind": "quick",
+            "name": "Morning box",
+            "words": "already taken: Omega-3, Zinc",
+        }
+    ]
+    last = hass.states.get("sensor.logger_last_press")
+    assert last.state == "already taken: Omega-3, Zinc"
+    assert (last.attributes["ok"], last.attributes["refused"]) == (False, True)
     assert hass.states.get("button.logger_morning_box").state != STATE_UNAVAILABLE
+
+
+async def test_the_service_still_says_a_refusal(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+) -> None:
+    mock_reads(aioclient_mock, contract)
+    aioclient_mock.post(
+        f"{API}/quick/20/fire", status=409, json=contract["fire"]["409"]
+    )
+    await setup_entry(hass, config_entry)
+    with pytest.raises(HomeAssistantError, match="already taken: Omega-3, Zinc"):
+        await config_entry.runtime_data.async_fire(20)
+
+
+async def test_last_press_says_what_landed(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+) -> None:
+    mock_reads(aioclient_mock, contract)
+    aioclient_mock.post(
+        f"{API}/quick/12/fire", status=201, json=contract["fire"]["201"]
+    )
+    await setup_entry(hass, config_entry)
+    assert hass.states.get("sensor.logger_last_press").state == "unknown"
+
+    await press(hass, "button.logger_coffee")
+    last = hass.states.get("sensor.logger_last_press")
+    assert last.state == contract["fire"]["201"]["words"]
+    assert (
+        last.attributes["ok"],
+        last.attributes["refused"],
+        last.attributes["kind"],
+    ) == (
+        True,
+        False,
+        "quick",
+    )
 
 
 async def test_press_unreachable(

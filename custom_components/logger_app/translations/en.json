@@ -74,7 +74,11 @@
       "problems": { "name": "Problems" },
       "refill_soon": { "name": "Refill soon" },
       "sensor_day": { "name": "Sensor day" },
-      "sensor_ends": { "name": "Sensor ends" }
+      "sensor_ends": { "name": "Sensor ends" },
+      "routine": { "name": "Routine" },
+      "cooking": { "name": "Cooking" },
+      "bring_today": { "name": "Bring today" },
+      "last_press": { "name": "Last press" }
     },
     "binary_sensor": {
       "medication_overdue": { "name": "Medication overdue" },
@@ -87,7 +91,9 @@
     "button": {
       "tablet_wake": { "name": "Tablet wake" },
       "refresh": { "name": "Refresh" },
-      "habit_tap": { "name": "Log {name}" }
+      "habit_tap": { "name": "Log {name}" },
+      "routine_next": { "name": "Routine next step" },
+      "cook_next": { "name": "Next step" }
     },
     "calendar": {
       "calendar": { "name": "Calendar" }
@@ -114,6 +120,9 @@
     },
     "no_logger": {
       "message": "No Logger is set up or loaded."
+    },
+    "no_routine": {
+      "message": "No routine now."
     },
     "which_logger": {
       "message": "Several Loggers are set up: name one with config_entry_id."

@@ -28,6 +28,7 @@ HIDE_MIN: Final = 24 * 60
 KCAL_MAX: Final = 20000
 
 EVENT_FIRED: Final = "logger_app_fired"
+EVENT_REFUSED: Final = "logger_app_refused"
 
 SERVICE_FIRE: Final = "fire"
 SERVICE_SHOPPING_ADD: Final = "shopping_add"

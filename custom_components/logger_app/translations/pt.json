@@ -74,7 +74,11 @@
       "problems": { "name": "Problemas" },
       "refill_soon": { "name": "Reabastecer em breve" },
       "sensor_day": { "name": "Dia do sensor" },
-      "sensor_ends": { "name": "Fim do sensor" }
+      "sensor_ends": { "name": "Fim do sensor" },
+      "routine": { "name": "Rotina" },
+      "cooking": { "name": "A cozinhar" },
+      "bring_today": { "name": "Levar hoje" },
+      "last_press": { "name": "Último toque" }
     },
     "binary_sensor": {
       "medication_overdue": { "name": "Medicação em atraso" },
@@ -87,7 +91,9 @@
     "button": {
       "tablet_wake": { "name": "Acordar o tablet" },
       "refresh": { "name": "Atualizar" },
-      "habit_tap": { "name": "Registar {name}" }
+      "habit_tap": { "name": "Registar {name}" },
+      "routine_next": { "name": "Rotina: próximo passo" },
+      "cook_next": { "name": "Próximo passo" }
     },
     "calendar": {
       "calendar": { "name": "Calendário" }
@@ -114,6 +120,9 @@
     },
     "no_logger": {
       "message": "Nenhum Logger configurado ou carregado."
+    },
+    "no_routine": {
+      "message": "Nenhuma rotina agora."
     },
     "which_logger": {
       "message": "Há vários Loggers configurados: indique um com config_entry_id."

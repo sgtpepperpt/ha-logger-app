@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import LoggerConfigEntry, LoggerCoordinator, habit
+from .coordinator import LoggerConfigEntry, LoggerCoordinator, habit, routine
 from .entity import LoggerEntity
 from .habits import KEY as HABIT_KEY, async_follow, icon
 
@@ -57,7 +57,12 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        [LoggerTabletWakeButton(coordinator), LoggerRefreshButton(coordinator)]
+        [
+            LoggerTabletWakeButton(coordinator),
+            LoggerRefreshButton(coordinator),
+            LoggerRoutineNextButton(coordinator),
+            LoggerCookNextButton(coordinator),
+        ]
     )
     registry = er.async_get(hass)
     prefix = f"{coordinator.about.instance_id}_quick_"
@@ -122,7 +127,7 @@ class LoggerQuickButton(LoggerEntity, ButtonEntity):
         super()._handle_coordinator_update()
 
     async def async_press(self) -> None:
-        await self.coordinator.async_fire(self.quick_id)
+        await self.coordinator.async_fire(self.quick_id, answered=True)
 
 
 class LoggerHabitButton(LoggerEntity, ButtonEntity):
@@ -161,6 +166,40 @@ class LoggerHabitButton(LoggerEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_habit_tap(self.habit_id)
+
+
+class LoggerRoutineNextButton(LoggerEntity, ButtonEntity):
+    """✓ the next step of the routine showing (a food or a dose: press twice)."""
+
+    _attr_translation_key = "routine_next"
+
+    def __init__(self, coordinator: LoggerCoordinator) -> None:
+        super().__init__(coordinator, "routine_next")
+
+    @property
+    def available(self) -> bool:
+        return super().available and routine(self.coordinator.data) is not None
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_routine_next()
+
+
+class LoggerCookNextButton(LoggerEntity, ButtonEntity):
+    """The cook one step on."""
+
+    _attr_translation_key = "cook_next"
+
+    def __init__(self, coordinator: LoggerCoordinator) -> None:
+        super().__init__(coordinator, "cook_next")
+
+    @property
+    def available(self) -> bool:
+        return super().available and isinstance(
+            self.coordinator.data.status.get("cook"), dict
+        )
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_cook_next()
 
 
 class LoggerTabletWakeButton(LoggerEntity, ButtonEntity):

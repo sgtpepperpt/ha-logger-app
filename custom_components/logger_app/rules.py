@@ -272,7 +272,7 @@ class LoggerRules:
         error: str | None = None
         when = rule.get("when")
         press = triggers.press_of(when)
-        action = self._on_fire(rule_id)
+        action = self._on_fire(rule_id, rule.get("name"))
         try:
             config = triggers.trigger_config(when)
             remove = await triggers.shielded(
@@ -321,20 +321,24 @@ class LoggerRules:
             registration.remove()
         self._registered.clear()
 
-    def _on_fire(self, rule_id: int) -> Callable[..., None]:
+    def _on_fire(self, rule_id: int, name: Any = None) -> Callable[..., None]:
         @callback
         def fired(
             run_variables: dict[str, Any], context: Context | None = None
         ) -> None:
             self.entry.async_create_background_task(
                 self.hass,
-                self._async_fire(rule_id, dt_util.utcnow().isoformat(), str(uuid4())),
+                self._async_fire(
+                    rule_id, dt_util.utcnow().isoformat(), str(uuid4()), name
+                ),
                 f"{DOMAIN} rule {rule_id} fired",
             )
 
         return fired
 
-    async def _async_fire(self, rule_id: int, at: str, event: str) -> None:
+    async def _async_fire(
+        self, rule_id: int, at: str, event: str, name: Any = None
+    ) -> None:
         said = ""
         for wait in (0, *FIRE_RETRY_DELAYS):
             if wait:
@@ -355,6 +359,14 @@ class LoggerRules:
             else:
                 self.fired += 1
                 _LOGGER.debug("Logger rule %s fired: %s", rule_id, answer)
+                if answer.get("ran") is True:
+                    self.entry.runtime_data.note_press(
+                        "rule",
+                        name,
+                        answer.get("words"),
+                        refused=answer.get("refused") is True,
+                        ok=answer.get("ok") is True,
+                    )
                 return
         _LOGGER.warning(
             "Logger rule %s fired at %s, but Logger didn't answer (%s): not run",
