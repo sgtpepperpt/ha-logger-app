@@ -20,12 +20,12 @@ from .conftest import mock_reads, setup_entry
 @pytest.mark.parametrize(
     ("entity_id", "state"),
     [
-        ("sensor.logger_left_kcal", "447"),
+        ("sensor.logger_left_kcal", "439"),
         ("sensor.logger_free_kcal", "75"),
         ("sensor.logger_eaten_kcal", "1161"),
         ("sensor.logger_planned_kcal", "864"),
         ("sensor.logger_goal_kcal", "2100"),
-        ("sensor.logger_banked_kcal", "372"),
+        ("sensor.logger_banked_kcal", "364"),
         ("sensor.logger_glucose", "94"),
         ("sensor.logger_medication_overdue", "1"),
         ("sensor.logger_medication_due", "1"),
@@ -110,7 +110,7 @@ async def test_attributes(
     problems = hass.states.get("sensor.logger_problems").attributes["texts"]
     assert len(problems) == 2
     left = hass.states.get("sensor.logger_left_kcal").attributes
-    assert (left["bonus_left"], left["with_bonus"]) == (None, 447)
+    assert (left["bonus_left"], left["with_bonus"]) == (None, 439)
 
 
 @pytest.mark.parametrize(

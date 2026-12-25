@@ -20,13 +20,13 @@
     "food": {
       "goal": 2100,
       "base_goal": 2100,
-      "banked": 372,
-      "balance": 372,
+      "banked": 364,
+      "balance": 364,
       "eaten": 1161,
       "planned": 864,
       "free": 75,
-      "left": 447,
-      "left_bank": 447,
+      "left": 439,
+      "left_bank": 439,
       "bonus_left": null
     },
     "glucose": {

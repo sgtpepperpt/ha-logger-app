@@ -174,7 +174,7 @@ def test_left(left_bank: int | None, left: int | None, pt: str, en: str) -> None
 @pytest.mark.parametrize(
     ("left", "pt", "en"),
     [
-        (447, "Restam-te 447 calorias hoje.", "447 calories left today."),
+        (439, "Restam-te 439 calorias hoje.", "439 calories left today."),
         (-120, "Passaste 120 calorias hoje.", "120 calories over today."),
         (0, "Estás no objetivo de hoje.", "Right on today's goal."),
         (None, "Hoje não há objetivo de calorias.", "No calorie goal today."),
