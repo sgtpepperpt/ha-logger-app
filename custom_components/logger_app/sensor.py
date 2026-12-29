@@ -267,6 +267,7 @@ SENSORS: tuple[LoggerSensorDescription, ...] = (
     _food("eaten"),
     _food("planned"),
     _food("goal"),
+    _food("budget"),
     _food("banked"),
     LoggerSensorDescription(
         key="glucose",

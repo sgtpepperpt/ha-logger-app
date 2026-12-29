@@ -6,6 +6,7 @@
       "eaten_kcal": { "default": "mdi:silverware-fork-knife" },
       "planned_kcal": { "default": "mdi:calendar-clock" },
       "goal_kcal": { "default": "mdi:target" },
+      "budget_kcal": { "default": "mdi:wallet-outline" },
       "banked_kcal": { "default": "mdi:piggy-bank-outline" },
       "medication_overdue": { "default": "mdi:pill-off" },
       "medication_due": { "default": "mdi:pill" },

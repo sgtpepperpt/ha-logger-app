@@ -25,6 +25,7 @@ from .conftest import mock_reads, setup_entry
         ("sensor.logger_eaten_kcal", "1161"),
         ("sensor.logger_planned_kcal", "864"),
         ("sensor.logger_goal_kcal", "2100"),
+        ("sensor.logger_budget_kcal", "2464"),
         ("sensor.logger_banked_kcal", "364"),
         ("sensor.logger_glucose", "94"),
         ("sensor.logger_medication_overdue", "1"),
@@ -157,6 +158,7 @@ async def test_null_is_unknown_never_zero(
 ) -> None:
     status = contract["status"]
     status["food"] |= {"left": None, "left_bank": None, "free": None, "banked": None}
+    del status["food"]["budget"]  # an older server
     status |= {"glucose": None, "medication": None, "care": None}
     status |= {"steps": None, "tasks": None}
     del status["refill"]
@@ -167,6 +169,7 @@ async def test_null_is_unknown_never_zero(
         "sensor.logger_left_kcal",
         "sensor.logger_free_kcal",
         "sensor.logger_banked_kcal",
+        "sensor.logger_budget_kcal",
         "sensor.logger_glucose",
         "sensor.logger_medication_overdue",
         "sensor.logger_medication_due",

@@ -20,6 +20,7 @@
     "food": {
       "goal": 2100,
       "base_goal": 2100,
+      "budget": 2464,
       "banked": 364,
       "balance": 364,
       "eaten": 1161,

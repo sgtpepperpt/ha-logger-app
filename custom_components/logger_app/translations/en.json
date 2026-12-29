@@ -58,6 +58,7 @@
       "eaten_kcal": { "name": "Eaten kcal" },
       "planned_kcal": { "name": "Planned kcal" },
       "goal_kcal": { "name": "Goal kcal" },
+      "budget_kcal": { "name": "Budget kcal" },
       "banked_kcal": { "name": "Banked kcal" },
       "glucose": { "name": "Glucose" },
       "medication_overdue": { "name": "Medication overdue" },
