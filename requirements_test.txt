@@ -1,6 +1,8 @@
 # Tests run against the minimum HA: pytest-homeassistant 2026.11.3 ships
 # homeassistant==2026.11.3.
 pytest-homeassistant==2026.11.3
+# The test package leaves it open; its fixtures patch names that 10.x no longer has.
+habluetooth==7.2.2
 # Assist's own requirements (the `conversation` integration's; the test package has none):
 # tests/test_sentences.py matches the voice sentences with hassil, tests/test_voice_assist.py
 # runs them through Home Assistant's agent; both skip without them. Pins = HA 2026.11.3's
