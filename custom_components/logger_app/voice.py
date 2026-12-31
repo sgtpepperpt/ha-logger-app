@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import timedelta
 import logging
 from pathlib import Path
 import re
+import time
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -18,6 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from . import numbers, sentences, speech
 from .api import LoggerError, LoggerRefused
@@ -40,6 +43,9 @@ _LOGGER = logging.getLogger(__name__)
 
 SLOT_TEXT = "text"
 SLOT_FAMILY = "family"
+
+# A question waiting for its spoken yes, one per voice device.
+_ASKED: HassKey[dict[str, _Asked]] = HassKey(f"{DOMAIN}_asked")
 
 _MEASURE_WORDS = {
     speech.PT: {
@@ -223,6 +229,33 @@ def _failed(response: intent.IntentResponse, words: str) -> intent.IntentRespons
     return response
 
 
+@dataclass(frozen=True, slots=True)
+class _Asked:
+    token: str
+    reading: dict[str, Any]
+    until: float
+
+
+def _device(intent_obj: intent.Intent) -> str | None:
+    return intent_obj.satellite_id or intent_obj.device_id
+
+
+def _take_asked(intent_obj: intent.Intent) -> _Asked | None:
+    """What this device was asked, once: any new sentence answers or drops it."""
+    asked = intent_obj.hass.data.get(_ASKED, {}).pop(_device(intent_obj) or "", None)
+    return asked if asked and time.monotonic() < asked.until else None
+
+
+def _ask(
+    intent_obj: intent.Intent, reading: dict[str, Any], body: dict[str, Any]
+) -> None:
+    intent_obj.hass.data.setdefault(_ASKED, {})[_device(intent_obj) or ""] = _Asked(
+        token=str(body["token"]),
+        reading=reading,
+        until=time.monotonic() + float(body.get("expires_s") or 60),
+    )
+
+
 class LoggerCommandIntent(intent.IntentHandler):
     intent_type = sentences.INTENT_COMMAND
     description = (
@@ -240,6 +273,7 @@ class LoggerCommandIntent(intent.IntentHandler):
     async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
         lang = speech.language(intent_obj.language)
         response = intent_obj.create_response()
+        _take_asked(intent_obj)
         coordinator, why = voice_logger(intent_obj.hass)
         if coordinator is None:
             return _failed(response, speech.say(lang, why or "no_logger"))
@@ -268,8 +302,13 @@ class LoggerCommandIntent(intent.IntentHandler):
             return _failed(response, _not_written(lang, kept, why))
         assert kept is not None
         try:
-            answer = await client.command_run(text, kept["intent"])
+            answer = await client.command_run(text, kept["intent"], _device(intent_obj))
         except LoggerRefused as err:
+            body = err.body if isinstance(err.body, dict) else {}
+            if body.get("ask") and body.get("token"):
+                _ask(intent_obj, kept, body)
+                response.async_set_speech(speech.ask(lang, body))
+                return response
             needs = err.body.get("needs") if isinstance(err.body, dict) else None
             words = (
                 speech.needs(lang, needs) if needs else speech.refused(lang, err.words)
@@ -282,10 +321,46 @@ class LoggerCommandIntent(intent.IntentHandler):
         return response
 
 
+class LoggerConfirmIntent(intent.IntentHandler):
+    intent_type = sentences.INTENT_CONFIRM
+    description = (
+        "The user's own spoken yes or no to Logger's question before logging a medicine"
+    )
+
+    async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
+        lang = speech.language(intent_obj.language)
+        response = intent_obj.create_response()
+        asked = _take_asked(intent_obj)
+        # Only the words heard count: a tool call with no spoken yes logs nothing.
+        said = " ".join(
+            re.sub(r"[.,!?…]", " ", intent_obj.text_input or "").casefold().split()
+        )
+        if said not in sentences.YES[lang]:
+            response.async_set_speech(speech.say(lang, "nothing_written"))
+            return response
+        coordinator, why = voice_logger(intent_obj.hass)
+        if coordinator is None:
+            return _failed(response, speech.say(lang, why or "no_logger"))
+        if asked is None:
+            return _failed(response, speech.say(lang, "nothing_asked"))
+        try:
+            answer = await coordinator.client.command_confirm(
+                asked.token, _device(intent_obj)
+            )
+        except LoggerRefused as err:
+            return _failed(response, speech.refused(lang, err.words))
+        except LoggerError:
+            return _failed(response, speech.say(lang, "unreachable"))
+        response.async_set_speech(speech.done(lang, asked.reading, answer))
+        await coordinator.async_voice_fired(answer)
+        return response
+
+
 class _AnswerIntent(intent.IntentHandler):
     async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
         lang = speech.language(intent_obj.language)
         response = intent_obj.create_response()
+        _take_asked(intent_obj)
         coordinator, why = voice_logger(intent_obj.hass)
         if coordinator is None:
             return _failed(response, speech.say(lang, why or "no_logger"))
@@ -339,6 +414,7 @@ class LoggerNextTaskIntent(_AnswerIntent):
 def async_setup_intents(hass: HomeAssistant) -> None:
     for handler in (
         LoggerCommandIntent(),
+        LoggerConfirmIntent(),
         LoggerFreeTodayIntent(),
         LoggerWhatsDueIntent(),
         LoggerNextTaskIntent(),

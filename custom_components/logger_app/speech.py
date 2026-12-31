@@ -36,6 +36,11 @@ WORDS: dict[str, dict[str, str]] = {
     },
     "warning": {PT: "{warning} Não registei nada.", EN: "{warning} Nothing written."},
     "refused": {PT: "O Logger recusou: {words}", EN: "{words}"},
+    "nothing_written": {PT: "Não registei nada.", EN: "Nothing written."},
+    "nothing_asked": {
+        PT: "Nada para confirmar. Não registei nada.",
+        EN: "Nothing to confirm. Nothing written.",
+    },
     "left": {
         PT: "Restam-te {n} calorias hoje.",
         EN: "{n} calories left today.",
@@ -92,6 +97,12 @@ NEEDS = {
     "symptom": {PT: "o sintoma", EN: "the symptom"},
     "account": {PT: "a conta", EN: "the account"},
     "what": {PT: "o quê", EN: "what"},
+}
+
+_NOUNS_PT = {
+    "supplement": ("suplemento", "suplementos"),
+    "medicine": ("medicamento", "medicamentos"),
+    "item": ("item", "itens"),
 }
 
 MAX_NAMES = 4
@@ -195,6 +206,19 @@ def done(lang: str, reading: dict[str, Any], answer: dict[str, Any]) -> str:
         return words
     words = answer.get("words") or reading.get("words") or ""
     return _clean(str(words)) or say(lang, "not_understood")
+
+
+def ask(lang: str, question: dict[str, Any]) -> str:
+    name = str(question.get("name") or "")
+    if lang != PT or not name:
+        return _clean(str(question.get("words") or ""))
+    count = _int(question.get("count"))
+    if count is None:
+        return f"Registar {name}?"
+    one, many = _NOUNS_PT.get(str(question.get("noun")), _NOUNS_PT["item"])
+    also = [str(n) for n in question.get("also") or []]
+    more = f" e {join(lang, also)}" if also else ""
+    return f"Registar {name}, {count} {one if count == 1 else many}{more}?"
 
 
 def needs(lang: str, missing: list[dict[str, Any]]) -> str:

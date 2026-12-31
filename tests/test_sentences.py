@@ -55,6 +55,7 @@ def test_build_is_marked_stable_and_follows_the_words() -> None:
             sentences.INTENT_FREE,
             sentences.INTENT_DUE,
             sentences.INTENT_NEXT_TASK,
+            sentences.INTENT_CONFIRM,
         }
         families = [
             d["slots"]["family"] for d in doc["intents"]["LoggerCommand"]["data"]

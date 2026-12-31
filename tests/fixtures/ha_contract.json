@@ -1974,6 +1974,26 @@
         }
       ],
       "ok": false
+    },
+    "409": {
+      "also": [],
+      "ask": true,
+      "count": 13,
+      "error": "Nothing logged. Log Dia, 13 supplements?",
+      "expires_s": 60,
+      "intent": "meds",
+      "name": "Dia",
+      "noun": "supplement",
+      "ok": false,
+      "token": "one-time",
+      "words": "Log Dia, 13 supplements?"
+    },
+    "confirm": {
+      "confirmed": true,
+      "device": "kitchen",
+      "source": "voice",
+      "token": "one-time",
+      "tz": "Europe/London"
     }
   },
   "voice": {

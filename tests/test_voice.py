@@ -798,3 +798,104 @@ async def test_diagnostics_carry_the_voice_state(
     assert found["voice"]["feature"] is True
     assert found["voice"]["on"] is True
     assert json.dumps(found["voice"])
+
+
+def asking(contract: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    return 409, deepcopy(contract["command_run"]["409"])
+
+
+async def answer(
+    hass: HomeAssistant, said: str | None, lang: str = "pt", device: str | None = None
+) -> intent.IntentResponse:
+    return await intent.async_handle(
+        hass,
+        "conversation",
+        sentences.INTENT_CONFIRM,
+        {},
+        text_input=said,
+        context=Context(),
+        language=lang,
+        device_id=device,
+    )
+
+
+async def ask_first(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+) -> intent.IntentResponse:
+    mock_voice(aioclient_mock, contract, run=asking(contract))
+    await setup_entry(hass, config_entry)
+    return await say(hass, "fiz Dia")
+
+
+def confirms(aioclient_mock: AiohttpClientMocker) -> list[dict[str, Any]]:
+    return [
+        body
+        for body in bodies(aioclient_mock, "post", "/command/run")
+        if body.get("confirmed")
+    ]
+
+
+async def test_a_medicine_is_asked_and_not_written(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+) -> None:
+    events = async_capture_events(hass, EVENT_FIRED)
+    response = await ask_first(hass, aioclient_mock, contract, config_entry)
+    assert response.response_type is intent.IntentResponseType.ACTION_DONE
+    assert spoken(response) == "Registar Dia, 13 suplementos?"
+    assert not confirms(aioclient_mock)
+    assert not events
+
+
+async def test_a_yes_confirms_once(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+) -> None:
+    await ask_first(hass, aioclient_mock, contract, config_entry)
+    await answer(hass, "Sim.")
+    await answer(hass, "sim")
+    assert confirms(aioclient_mock) == [
+        {
+            "source": "voice",
+            "confirmed": True,
+            "token": contract["command_run"]["409"]["token"],
+            "tz": hass.config.time_zone,
+        }
+    ]
+
+
+@pytest.mark.parametrize("said", ["não", "talvez", "", None])
+async def test_no_or_anything_else_drops_the_question(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+    said: str | None,
+) -> None:
+    await ask_first(hass, aioclient_mock, contract, config_entry)
+    assert spoken(await answer(hass, said)) == "Não registei nada."
+    await answer(hass, "sim")
+    assert not confirms(aioclient_mock)
+
+
+async def test_a_late_yes_another_device_or_another_sentence_write_nothing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    contract: dict[str, Any],
+    config_entry: MockConfigEntry,
+) -> None:
+    await ask_first(hass, aioclient_mock, contract, config_entry)
+    await answer(hass, "sim", device="other")
+    with patch("custom_components.logger_app.voice.time.monotonic", return_value=1e12):
+        await answer(hass, "sim")
+    await say(hass, "fiz Dia")
+    await say(hass, None, family=None, intent_type=sentences.INTENT_DUE)
+    await answer(hass, "sim")
+    assert not confirms(aioclient_mock)

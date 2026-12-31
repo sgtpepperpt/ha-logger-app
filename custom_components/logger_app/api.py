@@ -174,10 +174,22 @@ class LoggerClient:
             )
         )
 
-    async def command_run(self, text: str, intent: str | None) -> dict[str, Any]:
+    async def command_run(
+        self, text: str, intent: str | None, device: str | None = None
+    ) -> dict[str, Any]:
         body: dict[str, Any] = {"text": text, "source": "voice"}
         if intent:
             body["intent"] = intent
+        if device:
+            body["device"] = device
+        return _object(await self._call("POST", "/command/run", body=body))
+
+    async def command_confirm(
+        self, token: str, device: str | None = None
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"source": "voice", "confirmed": True, "token": token}
+        if device:
+            body["device"] = device
         return _object(await self._call("POST", "/command/run", body=body))
 
     async def tablet_wake(self) -> dict[str, Any]:

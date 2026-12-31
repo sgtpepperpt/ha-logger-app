@@ -13,7 +13,7 @@ from homeassistant.core import Context, HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from .conftest import bodies, calls
-from .test_voice import mock_voice, started, voice_entry
+from .test_voice import confirms, mock_voice, started, voice_entry
 
 pytest.importorskip("hassil")
 pytest.importorskip("home_assistant_intents")
@@ -114,3 +114,30 @@ async def test_turning_the_sentences_off_reloads_assist(
     response = await converse(hass, "regista uma chávena de café", "pt")
     assert response.error_code is not None
     assert not calls(assist, "get", "/command/parse")
+
+
+@pytest.mark.parametrize(
+    ("lang", "question", "yes"),
+    [
+        ("pt", "Registar Dia, 13 suplementos?", "Sim."),
+        ("en", "Log Dia, 13 supplements?", "Yes."),
+    ],
+)
+async def test_assist_asks_then_hears_the_yes(
+    hass: HomeAssistant,
+    assist: AiohttpClientMocker,
+    contract: dict[str, Any],
+    lang: str,
+    question: str,
+    yes: str,
+) -> None:
+    from homeassistant.components import conversation
+
+    assist.clear_requests()
+    mock_voice(assist, contract, run=(409, contract["command_run"]["409"]))
+    said = "Regista uma chávena de café." if lang == "pt" else "Log a cup of coffee."
+    result = await conversation.async_converse(hass, said, None, Context(), lang)
+    assert result.response.speech["plain"]["speech"] == question
+    assert not confirms(assist)
+    await converse(hass, yes, lang)
+    assert bodies(assist, "post", "/command/run")[-1]["confirmed"] is True

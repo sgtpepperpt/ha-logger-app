@@ -17,6 +17,9 @@ INTENT_COMMAND = "LoggerCommand"
 INTENT_FREE = "LoggerFreeToday"
 INTENT_DUE = "LoggerWhatsDue"
 INTENT_NEXT_TASK = "LoggerNextTask"
+INTENT_CONFIRM = "LoggerConfirm"
+YES = {"pt": ("sim", "sim regista", "confirmo"), "en": ("yes", "yes log it", "confirm")}
+NO = {"pt": ("não", "não registes"), "en": ("no", "don't log it")}
 FAMILIES = ("log", "buy", "remind", "note", "feel", "measure", "spend")
 
 FAMILY_INTENTS: dict[str, frozenset[str]] = {
@@ -438,6 +441,7 @@ def document(vocab: dict[str, Any], lang: str) -> dict[str, Any]:
         (INTENT_NEXT_TASK, "next_task"),
     ):
         intents[intent] = {"data": [{"sentences": list(spec[key])}]}
+    intents[INTENT_CONFIRM] = {"data": [{"sentences": [*YES[lang], *NO[lang]]}]}
     every = [s for i in intents.values() for d in i["data"] for s in d["sentences"]]
     used_rules = {
         name: rule
